@@ -50,7 +50,7 @@ public class FollowerUseCaseImplTest {
     }
 
     @Test
-    void shouldIsFollowerFollowUserWhenUserNotAlreadyFollowingThenReturnsTrue() {
+    void shouldIsFollowerFollowUserWhenUserNotFollowingThenReturnsFalse() {
         // GIVEN
         User follower = new User();
         User user = new User();
@@ -60,11 +60,11 @@ public class FollowerUseCaseImplTest {
         boolean result = followerUseCase.isFollowerFollowUser(follower, user);
 
         // THEN
-        assertTrue(result);
+        assertFalse(result);
     }
 
     @Test
-    void shouldIsFollowerFollowUserWhenUserAlreadyFollowingThenReturnsFalse() {
+    void shouldIsFollowerFollowUserWhenUserFollowingThenReturnsTrue() {
         // GIVEN
         User follower = new User();
         User user = new User();
@@ -74,7 +74,7 @@ public class FollowerUseCaseImplTest {
         boolean result = followerUseCase.isFollowerFollowUser(follower, user);
 
         // THEN
-        assertFalse(result);
+        assertTrue(result);
     }
 
     @Test
