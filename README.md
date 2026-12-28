@@ -1,62 +1,83 @@
-# quarkus-social Project
+# Quarkus Social
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework and it is a result from [udemy course](https://www.udemy.com/course/aprenda-quarkus-e-desenvolva-apis-restful-poderosas-em-java/?couponCode=LEADERSALE24A).
+REST API for a small social network, built to study **Quarkus**. Users can publish posts and follow each other, and **only followers can read a user's posts**.
 
-If you want to learn more about Quarkus, please visit its website: https://quarkus.io/.
+This is a study project, based on this [Udemy course](https://www.udemy.com/course/aprenda-quarkus-e-desenvolva-apis-restful-poderosas-em-java/).
 
-Link to the video with the application demonstration: https://youtu.be/hw22KtpEEgU.
+[Demo video](https://youtu.be/hw22KtpEEgU) (in Portuguese)
 
-## Running the application in dev mode
+## Technologies
 
-You can run your application in dev mode that enables live coding using:
-```shell script
-./mvnw compile quarkus:dev
+Java 11, Quarkus 2.3, RESTEasy, Hibernate ORM with Panache, Bean Validation, OpenAPI, JUnit 5, Mockito and REST Assured.
+
+## Structure
+
+| Package | Role |
+|---|---|
+| `controller` | REST endpoints |
+| `core/usecase` | Application rules |
+| `core/domain` | Entities, requests and responses |
+| `dataprovider/database/repository` | Data access with Panache |
+| `infrastructure` | Bean configuration and response helpers |
+
+## Running
+
+Requirement: JDK 11 or 17. This Quarkus version does not support JDK 21.
+
+```shell
+./mvnw quarkus:dev
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at http://localhost:8080/q/dev/.
+The API runs at http://localhost:8080, with Swagger UI at http://localhost:8080/q/swagger-ui.
 
-## Packaging and running the application
+By default it uses an in-memory H2 database, so there is nothing to install, and the data is lost when the application stops. The PostgreSQL and MySQL settings are commented out in `application.properties`, and `db/db.sql` has the PostgreSQL tables.
 
-The application can be packaged using:
-```shell script
-./mvnw package
-```
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## Endpoints
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/users` | Create a user |
+| `GET` | `/users` | List users |
+| `PUT` | `/users/{id}` | Update a user |
+| `DELETE` | `/users/{id}` | Delete a user |
+| `POST` | `/users/{userId}/posts` | Publish a post |
+| `GET` | `/users/{userId}/posts` | List a user's posts. The `followerId` header says who is reading |
+| `PUT` | `/users/{userId}/followers` | Follow a user |
+| `GET` | `/users/{userId}/followers` | List a user's followers |
+| `DELETE` | `/users/{userId}/followers?followerId={id}` | Unfollow a user |
 
-If you want to build an _über-jar_, execute the following command:
-```shell script
-./mvnw package -Dquarkus.package.type=uber-jar
-```
+## Trying it out
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+Create two users and a post by the first one:
 
-## Creating a native executable
-
-You can create a native executable using: 
-```shell script
-./mvnw package -Pnative
-```
-
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using: 
-```shell script
-./mvnw package -Pnative -Dquarkus.native.container-build=true
+```shell
+curl -X POST localhost:8080/users -H 'Content-Type: application/json' -d '{"name": "Ana", "age": 30}'
+curl -X POST localhost:8080/users -H 'Content-Type: application/json' -d '{"name": "Bia", "age": 28}'
+curl -X POST localhost:8080/users/1/posts -H 'Content-Type: application/json' -d '{"text": "Hello"}'
 ```
 
-You can then execute your native executable with: `./target/quarkus-social-1.0-runner`
+Bia does not follow Ana yet, so this returns `403`:
 
-If you want to learn more about building native executables, please consult https://quarkus.io/guides/maven-tooling.html.
+```shell
+curl -i localhost:8080/users/1/posts -H 'Content-Type: application/json' -H 'followerId: 2'
+```
 
-## Related Guides
+After following, the same request returns the post:
 
-- RESTEasy JAX-RS ([guide](https://quarkus.io/guides/rest-json)): REST endpoint framework implementing JAX-RS and more
+```shell
+curl -X PUT localhost:8080/users/1/followers -H 'Content-Type: application/json' -d '{"followerId": 2}'
+```
 
-## Provided Code
+## Tests
 
-### RESTEasy JAX-RS
+```shell
+./mvnw test
+```
 
-Easily start your RESTful Web Services
+There are unit tests for controllers and use cases, and `FollowerFlowTest` checks the follower rule through the API.
 
-[Related guide section...](https://quarkus.io/guides/getting-started#the-jax-rs-resources)
+## Known limitations
+
+- There is no authentication: the reader is identified only by the `followerId` header.
+- Deleting a user who has posts or followers returns `500`.
+- In the followers list, `id` identifies the relationship, not the follower.
