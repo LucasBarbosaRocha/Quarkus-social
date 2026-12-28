@@ -35,8 +35,7 @@ public class FollowerUseCaseImpl implements FollowerUseCase {
 
     @Override
     public boolean isFollowerFollowUser(User follower, User user){
-        final var follows = repository.follows(follower, user);
-        return !follows;
+        return repository.follows(follower, user);
     }
 
     @Override

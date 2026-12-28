@@ -44,7 +44,12 @@ public class FollowerController {
 
         final var follower = userUseCase.findUserById(request.getFollowerId());
 
-        if(followerUseCase.followUser(user, follower)){
+        if(follower == null){
+            return utils.getGenericErrorResponse(Response.Status.NOT_FOUND,
+                    "User {} not found", String.valueOf(request.getFollowerId()));
+        }
+
+        if(followerUseCase.followUser(follower, user)){
             return utils.getGenericResponseSuccess(Response.Status.OK,
                     "Now you are following a new user {}", userId.toString());
         }
@@ -78,7 +83,7 @@ public class FollowerController {
                     "User {} not found", userId.toString());
         }
 
-        followerUseCase.unfollowUser(followerId, userId);
+        followerUseCase.unfollowUser(userId, followerId);
 
         return utils.getGenericResponseSuccess(Response.Status.OK,
                 "You are no longer following the user {}", userId.toString());
